@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>R&D 과제 점검 보드 (Step 1)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: #f3f5f9; color: #1a2233; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 28px 20px 40px; }
+  h1 { font-size: 26px; color: #1b2f5b; }
+  .sub { color: #5b6880; font-size: 14px; margin: 4px 0 20px; }
+  .box { background: #fff; border: 1px solid #dfe4ee; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .form { display: grid; grid-template-columns: 2fr 1.4fr 1fr auto; gap: 8px; }
+  input, select { border: 1px solid #c9d1e0; border-radius: 8px; padding: 9px 10px; font-size: 14px; width: 100%; }
+  button { cursor: pointer; font-size: 14px; border-radius: 8px; }
+  .primary { background: #1b2f5b; color: #fff; border: none; padding: 9px 18px; font-weight: 700; }
+  .ghost { background: #fff; border: 1px solid #c9d1e0; padding: 6px 12px; color: #39465e; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat { background: #fff; border: 1px solid #dfe4ee; border-radius: 12px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; color: #1b2f5b; }
+  .stat small { color: #5b6880; font-size: 12px; }
+  .card { background: #fff; border: 1px solid #dfe4ee; border-left: 6px solid; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .row .grow { flex: 1; }
+  .card h3 { font-size: 16px; }
+  .card .meta { font-size: 13px; color: #5b6880; margin-top: 2px; }
+  .dday { font-weight: 800; font-size: 15px; padding: 5px 10px; border-radius: 8px; color: #fff; min-width: 74px; text-align: center; }
+  .red { background: #d64545; } .orange { background: #e08a1e; } .green { background: #2f9e6b; } .gray { background: #9aa3b5; }
+  .section { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #dfe4ee; }
+  .section h4 { font-size: 13px; color: #39465e; margin-bottom: 8px; }
+  .docs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 12px; font-size: 13px; }
+  .docs label { display: flex; gap: 6px; align-items: center; }
+  .docs input { width: auto; }
+  .bar { height: 8px; background: #e7ebf3; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: #1b2f5b; }
+  .evals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 16px; font-size: 13px; }
+  .evals label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .evals select { width: 70px; padding: 4px 6px; }
+  .total { margin-top: 8px; font-size: 14px; font-weight: 700; }
+  .warn { color: #d64545; }
+  .ok { color: #2f9e6b; }
+  .empty { text-align: center; color: #5b6880; padding: 30px; }
+  footer { color: #8a93a6; font-size: 12px; margin-top: 16px; }
+  @media (max-width: 700px) { .form, .stats { grid-template-columns: 1fr 1fr; } .docs, .evals { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>국방 R&D 과제 점검 보드</h1>
+  <p class="sub">마감일, 제출 서류, 평가항목 자가점검을 한 화면에서 봅니다</p>
+
+  <div class="box">
+    <div class="form">
+      <input id="title" placeholder="과제 이름 (예: 소형 드론 탐지 레이더 개발)">
+      <input id="org" placeholder="공고 기관">
+      <input id="deadline" type="date">
+      <button class="primary" onclick="addProject()">추가</button>
+    </div>
+  </div>
+
+  <div id="list"></div>
+  <footer>과제명과 기관명은 교육용 가상 예시입니다. 평가 배점도 예시이며 실제 기준은 공고문을 따릅니다.</footer>
+</div>
+
+<script>
+
+function addDays(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function sampleProjects() {
+  return [
+    { id: 1, title: "소형 드론 탐지 레이더 개발", org: "(예시) 국방 R&D 지원기관", deadline: addDays(3)
+    },
+    { id: 2, title: "AI 기반 장비 정비 예측 시스템", org: "(예시) 방산 혁신 사업단", deadline: addDays(10)
+    },
+    { id: 3, title: "병사용 경량 전원 모듈 시제품", org: "(예시) 중소기업 국방 지원 사업", deadline: addDays(25) },
+  ];
+}
+
+let projects = sampleProjects();
+
+function daysLeft(deadline) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const d = new Date(deadline + "T00:00:00");
+  return Math.round((d - today) / 86400000);
+}
+
+function ddayBadge(n) {
+  if (n < 0) return { text: "마감", cls: "gray" };
+  if (n === 0) return { text: "D-DAY", cls: "red" };
+  return { text: "D-" + n, cls: n <= 3 ? "red" : n <= 7 ? "orange" : "green" };
+}
+
+function addProject() {
+  const title = document.getElementById("title").value.trim();
+  const org = document.getElementById("org").value.trim();
+  const deadline = document.getElementById("deadline").value;
+  if (!title || !deadline) { alert("과제 이름과 마감일을 입력해 주세요."); return; }
+  projects.push({ id: Date.now(), title, org, deadline });
+  document.getElementById("title").value = "";
+  document.getElementById("org").value = "";
+  document.getElementById("deadline").value = "";
+  render();
+}
+
+function render() {
+  const list = document.getElementById("list");
+  const sorted = [...projects].sort((a, b) => a.deadline.localeCompare(b.deadline));
+  if (sorted.length === 0) { list.innerHTML = `<div class="box empty">등록한 과제가 없습니다</div>`; }
+  else list.innerHTML = sorted.map(p => {
+    const b = ddayBadge(daysLeft(p.deadline));
+    const color = { red: "#d64545", orange: "#e08a1e", green: "#2f9e6b", gray: "#9aa3b5" }[b.cls];
+    let html = `
+    <div class="card" style="border-left-color:${color}">
+      <div class="row">
+        <div class="dday ${b.cls}">${b.text}</div>
+        <div class="grow">
+          <h3>${p.title}</h3>
+          <div class="meta">${p.org || "기관 미입력"} · 마감 ${p.deadline}</div>
+        </div>
+      </div>`;
+    return html + `</div>`;
+  }).join("");
+}
+
+render();
+</script>
+</body>
+</html>
